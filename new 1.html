@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Main Wallet</title>
+    <!-- Include Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Define a custom color palette and font */
+        :root {
+            --bg-dark: #1F2125;
+            --card-dark: #374151;
+            --text-light: #f9fafb;
+            --green: #21C45D;
+            --red: #F24747;
+            --blue: #3b82f6;
+            --ad-purple: #9b5cf4;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+        }
+
+        /* Custom scrollbar for the crypto list */
+        .crypto-list-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .crypto-list-container::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+            border-radius: 10px;
+        }
+
+        .crypto-list-container::-webkit-scrollbar-thumb {
+            background-color: #4b5563;
+            border-radius: 10px;
+            border: 2px solid var(--bg-dark);
+        }
+
+        /* Gradient for the top buttons */
+        .gradient-button {
+            background-image: linear-gradient(to bottom, #4b5563, #374151);
+        }
+
+        .gradient-button:hover {
+            background-image: linear-gradient(to bottom, #374151, #4b5563);
+        }
+
+        /* Spin animation for the loading spinner */
+        .spinner {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .bnb-logo-overlay {
+            position: absolute;
+            bottom: -2px; /* Adjust as needed */
+            right: -2px; /* Adjust as needed */
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 1px solid var(--bg-dark);
+            background-color: #F0B90B;
+            overflow: hidden;
+        }
+
+        .bnb-logo-overlay img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+        }
+        
+        /* The main logo container */
+        .icon-container {
+            position: relative;
+            width: 40px;
+            height: 40px;
+        }
+        .small-square {
+            width: 8px;
+            height: 8px;
+            background-color: #4B5563;
+            border-radius: 2px;
+        }
+
+        .small-square.active {
+            background-color: white;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4 text-white">
+
+    <!-- Main wallet container, styled like an app interface -->
+    <div class="bg-gray-800 rounded-2xl shadow-xl w-full max-w-sm overflow-hidden border border-gray-700">
+
+        <!-- Top Header (without time) -->
+        <div class="bg-gray-800 p-4 pt-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <!-- History/Document Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M16 16h.01" />
+                    </svg>
+
+                    <!-- QR Code Scanner Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4v4m0-4h4M16 4h4m0 0v4m0-4h-4M4 16v4m0 0h4m0 0v-4m-4 4h4M16 20h4m0 0v-4m0 0h-4m0 4v-4M12 10.5h.01M12 13.5h.01M12 16.5h.01M12 19.5h.01" />
+                    </svg>
+                </div>
+                <!-- Centered Wallet Name with Dropdown -->
+                <div class="flex items-center text-white font-bold text-lg">
+                    Main Wallet 1
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 ml-1 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <!-- Search Icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Balance Section -->
+        <div class="text-center p-4">
+            <h2 id="total-balance" class="text-4xl font-bold text-white">$0.00</h2>
+            <p id="total-balance-change" class="text-gray-400 text-sm mt-1">$0.00 (0.0%)</p>
+        </div>
+
+        <!-- Action Buttons Section -->
+        <div class="grid grid-cols-4 gap-2 px-4 py-2">
+            <button class="flex flex-col items-center p-3 rounded-lg gradient-button">
+                <!-- Send Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-200 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                </svg>
+                <span class="text-sm font-medium text-gray-200">Send</span>
+            </button>
+            <button class="flex flex-col items-center p-3 rounded-lg gradient-button">
+                <!-- Swap Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-200 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m-4 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <span class="text-sm font-medium text-gray-200">Swap</span>
+            </button>
+            <button class="flex flex-col items-center p-3 rounded-lg gradient-button">
+                <!-- Fund Icon (Lightning) -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-green-500 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span class="text-sm font-medium text-gray-200">Fund</span>
+            </button>
+            <button class="flex flex-col items-center p-3 rounded-lg gradient-button">
+                <!-- Sell Icon (Bank) -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-200 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5m-1 0v-4a2 2 0 012-2h4a2 2 0 012 2v4m-6 0h6" />
+                </svg>
+                <span class="text-sm font-medium text-gray-200">Sell</span>
+            </button>
+        </div>
+
+        <!-- Ad Banner Section -->
+        <div id="ad-banner" class="bg-gray-700 rounded-xl p-3 m-4 flex items-center justify-between text-sm transition duration-500 ease-in-out relative">
+            <!-- Ad Content -->
+            <div class="flex items-center space-x-3">
+                <!-- 'X' Logo Icon -->
+                <svg class="h-10 w-10 text-white rounded-full bg-black p-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor">
+                    <path d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H160l110.6 142.7L389.2 48zM364.6 424.8h36.4L133.5 86.8H97.1L364.6 424.8z"/>
+                </svg>
+                <div>
+                    <p class="font-semibold text-gray-50">Follow us on X for the latest updates</p>
+                    <p class="text-green-500 text-xs mt-1">Follow now →</p>
+                </div>
+            </div>
+            <!-- Close Button -->
+            <button class="text-gray-400 hover:text-gray-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            <!-- Ad dots and arrow indicators -->
+            <div class="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex items-center space-x-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                <div class="small-square active"></div>
+                <div class="small-square"></div>
+                <div class="small-square"></div>
+                <div class="small-square"></div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Crypto/NFT Tab Navigation -->
+        <div class="flex border-b border-gray-700 mt-2 mx-4">
+            <button id="crypto-tab" class="flex-1 text-center py-2 text-sm font-bold text-white border-b-2 border-green-500 transition-colors duration-200">
+                Crypto
+            </button>
+            <button id="nft-tab" class="flex-1 text-center py-2 text-sm font-medium text-gray-400 transition-colors duration-200">
+                NFTs
+            </button>
+        </div>
+
+        <!-- Content for Crypto and NFT sections -->
+        <div id="crypto-content" class="p-4 overflow-y-auto crypto-list-container h-[400px]">
+            <!-- Crypto list will be populated here by JavaScript -->
+            <div id="crypto-list" class="space-y-4"></div>
+        </div>
+
+        <div id="nft-content" class="p-4 overflow-y-auto hidden">
+            <p class="text-center text-gray-400">Your NFTs will appear here.</p>
+        </div>
+
+        <!-- Bottom Navigation Bar -->
+        <div class="grid grid-cols-5 bg-gray-900 border-t border-gray-700 py-2">
+            <button class="flex flex-col items-center text-green-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <span class="text-xs mt-1">Home</span>
+            </button>
+            <button class="flex flex-col items-center text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                </svg>
+                <span class="text-xs mt-1">Trending</span>
+            </button>
+            <button class="flex flex-col items-center text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m-4 6H4m0 0l4 4m-4-4l4-4" />
+                </svg>
+                <span class="text-xs mt-1">Swap</span>
+            </button>
+            <button class="flex flex-col items-center text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V4m0 8v4m-6 2h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span class="text-xs mt-1">Earn</span>
+            </button>
+            <button class="flex flex-col items-center text-gray-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-4m0 0l4 4m-4-4v6m-6 4a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+                <span class="text-xs mt-1">Discover</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const cryptoListElement = document.getElementById('crypto-list');
+            const totalBalanceElement = document.getElementById('total-balance');
+            const totalBalanceChangeElement = document.getElementById('total-balance-change');
+            const cryptoTab = document.getElementById('crypto-tab');
+            const nftTab = document.getElementById('nft-tab');
+            const cryptoContent = document.getElementById('crypto-content');
+            const nftContent = document.getElementById('nft-content');
+
+            // --- Tab switching logic ---
+            cryptoTab.addEventListener('click', () => {
+                cryptoTab.classList.add('border-green-500', 'text-white', 'font-bold');
+                cryptoTab.classList.remove('text-gray-400', 'font-medium');
+                nftTab.classList.remove('border-green-500', 'text-white', 'font-bold');
+                nftTab.classList.add('text-gray-400', 'font-medium');
+                cryptoContent.classList.remove('hidden');
+                nftContent.classList.add('hidden');
+            });
+
+            nftTab.addEventListener('click', () => {
+                nftTab.classList.add('border-green-500', 'text-white', 'font-bold');
+                nftTab.classList.remove('text-gray-400', 'font-medium');
+                cryptoTab.classList.remove('border-green-500', 'text-white', 'font-bold');
+                cryptoTab.classList.add('text-gray-400', 'font-medium');
+                cryptoContent.classList.add('hidden');
+                nftContent.classList.remove('hidden');
+            });
+
+
+            // --- Function to display a single message ---
+            const showMessage = (message) => {
+                cryptoListElement.innerHTML = `<div class="text-center text-gray-400 p-8">${message}</div>`;
+            };
+
+            // --- API Fetching and Rendering Logic ---
+            const renderCryptoList = (bnbData, usdtData) => {
+                cryptoListElement.innerHTML = ''; // Clear previous data
+
+                const holdings = {
+                    'tether': 5500,
+                    'binancecoin': 1.329 // Updated BNB balance
+                };
+
+                // Safely get data with default values to prevent errors
+                const bnbPrice = bnbData?.current_price || 0;
+                const bnbChange = bnbData?.price_change_percentage_24h || 0;
+                const usdtPrice = usdtData?.current_price || 0;
+                const usdtChange = usdtData?.price_change_percentage_24h || 0;
+                
+                // Calculate total balance for display
+                const totalBalance = (bnbPrice * holdings['binancecoin']) + (usdtPrice * holdings['tether']);
+                const totalChange = ((bnbPrice * holdings['binancecoin'] * (1 + bnbChange / 100)) + (usdtPrice * holdings['tether'] * (1 + usdtChange / 100))) - totalBalance;
+                const totalChangePercent = totalChange / totalBalance * 100;
+                
+                totalBalanceElement.textContent = `$${totalBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                totalBalanceChangeElement.textContent = `$${totalChange.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${totalChangePercent.toFixed(2)}%)`;
+                totalBalanceChangeElement.classList.toggle('text-green-500', totalChangePercent >= 0);
+                totalBalanceChangeElement.classList.toggle('text-red-500', totalChangePercent < 0);
+                
+                // Function to create a single crypto item
+                const createCryptoItem = (name, symbol, network, price, change, imageSrc, balance) => {
+                    const priceChangeColor = change >= 0 ? 'text-green-500' : 'text-red-500';
+                    const changePrefix = change >= 0 ? '+' : '';
+                    let iconOverlay = '';
+                    let totalValue = price * balance;
+
+                    // Add the Binance logo overlay to USDT
+                    if (symbol === 'USDT') {
+                        iconOverlay = `<div class="bnb-logo-overlay">
+                                         <img src="https://i.imgur.com/G5662Kx.png" alt="Binance Logo">
+                                       </div>`;
+                    }
+                    
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = `flex items-center justify-between p-4 bg-gray-800 rounded-lg shadow-md`;
+                    itemDiv.innerHTML = `
+                        <div class="flex items-center space-x-4">
+                            <div class="relative w-10 h-10">
+                                <img src="${imageSrc}" onerror="this.onerror=null;this.src='https://placehold.co/40x40/4b5563/fff?text=${symbol}'" alt="${name}" class="w-full h-full rounded-full">
+                                ${iconOverlay}
+                            </div>
+                            <div>
+                                <div class="flex items-center">
+                                    <p class="font-semibold text-gray-50">${name}</p>
+                                    <span class="font-medium bg-gray-700 text-gray-400 text-xs px-2 py-0.5 rounded-full ml-2">${network}</span>
+                                </div>
+                                <p class="text-sm text-gray-400">$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="${priceChangeColor}">${changePrefix}${change.toFixed(2)}%</span></p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-semibold text-gray-50">${balance}</p>
+                            <p class="text-gray-400 text-xs">$${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                        </div>
+                    `;
+                    return itemDiv;
+                };
+
+                // Create a list of the crypto items to be displayed in the desired order
+                const cryptoItems = [
+                    createCryptoItem('USDT', 'USDT', 'BNB Smart Chain', usdtPrice, usdtChange, 'https://assets.coingecko.com/coins/images/325/large/Tether.png', holdings['tether']),
+                    createCryptoItem('BNB', 'BNB', 'BNB Smart Chain', bnbPrice, bnbChange, 'https://assets.coingecko.com/coins/images/825/large/binance-coin-logo.png', holdings['binancecoin'])
+                ];
+
+                cryptoItems.forEach(item => cryptoListElement.appendChild(item));
+
+                // Add "Manage crypto" button
+                const manageCryptoButton = document.createElement('button');
+                manageCryptoButton.className = 'w-full text-green-500 font-medium text-sm mt-4 p-2 rounded-lg hover:bg-gray-700 transition duration-200';
+                manageCryptoButton.textContent = 'Manage crypto';
+                cryptoListElement.appendChild(manageCryptoButton);
+            };
+
+            // Fetch data from CoinGecko API (using hardcoded values for a static feel)
+            const fetchCryptoData = async () => {
+                cryptoListElement.innerHTML = '<div class="flex items-center justify-center p-8"><svg class="spinner h-8 w-8 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></div>';
+
+                const apiKey = "";
+                const coinIds = 'binancecoin,tether';
+                const apiUrl = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${coinIds}&order=market_cap_desc&per_page=10&page=1&sparkline=false`;
+
+                try {
+                    const response = await fetch(apiUrl);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    const data = await response.json();
+                    
+                    const bnbData = data.find(coin => coin.id === 'binancecoin');
+                    const usdtData = data.find(coin => coin.id === 'tether');
+
+                    renderCryptoList(bnbData, usdtData);
+
+                } catch (error) {
+                    console.error("Failed to fetch crypto data:", error);
+                    showMessage(`Could not fetch data. Please try again later.`, true);
+                }
+            };
+            
+            // Initial data fetch
+            fetchCryptoData();
+            // Fetch data every 30 seconds
+            setInterval(fetchCryptoData, 30000);
+        });
+    </script>
+</body>
+</html>
